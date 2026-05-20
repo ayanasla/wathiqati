@@ -7,7 +7,7 @@
  * - Proper timeout handling
  */
 
-import { apiRequest, normalizeResponse, ApiError, API_ENDPOINTS, BASE_URL } from '../utils/api.config';
+import { apiRequest, normalizeResponse, ApiError, API_ENDPOINTS, BASE_URL, getStoredToken } from '../utils/api.config';
 
 // ==================== AUTH ====================
 export async function login(email, password) {
@@ -259,7 +259,7 @@ export async function uploadDocument(id, file, extraFields = {}) {
     }
   });
 
-  const token = localStorage.getItem('token');
+  const token = getStoredToken();
 
   try {
     const response = await fetch(`${BASE_URL}${API_ENDPOINTS.REQUESTS}/${id}/document`, {
@@ -271,8 +271,8 @@ export async function uploadDocument(id, file, extraFields = {}) {
     });
 
     if (response.status === 401) {
-      localStorage.removeItem('token');
-      window.location.href = '/login';
+      window.dispatchEvent(new CustomEvent('auth:expired'));
+      throw new ApiError('Session expired. Please log in again.', 401);
     }
 
     if (!response.ok) {

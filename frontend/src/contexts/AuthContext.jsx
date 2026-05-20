@@ -30,6 +30,25 @@ export const AuthProvider = ({ children }) => {
     setError('Your session has expired. Please log in again.');
   }, [logout]);
 
+  const handleStorageEvent = useCallback((event) => {
+    if (event.key === 'token') {
+      const newToken = event.newValue;
+      if (!newToken) {
+        logout();
+        setError('Your session has expired. Please log in again.');
+      } else if (newToken !== token) {
+        setToken(newToken);
+      }
+    }
+
+    if (event.key === 'user' && event.newValue) {
+      try {
+        setUser(JSON.parse(event.newValue));
+      } catch {
+        // Ignore malformed user state from another tab.
+      }
+    }
+  }, [logout, token]);
   // Initialize auth state from localStorage and validate token
   useEffect(() => {
     let isMounted = true;
@@ -64,13 +83,15 @@ export const AuthProvider = ({ children }) => {
     initAuth();
     window.addEventListener('auth:refreshed', handleAuthRefreshed);
     window.addEventListener('auth:expired', handleAuthExpired);
+    window.addEventListener('storage', handleStorageEvent);
 
     return () => {
       isMounted = false;
       window.removeEventListener('auth:refreshed', handleAuthRefreshed);
       window.removeEventListener('auth:expired', handleAuthExpired);
+      window.removeEventListener('storage', handleStorageEvent);
     };
-  }, [handleAuthExpired, handleAuthRefreshed]);
+  }, [handleAuthExpired, handleAuthRefreshed, handleStorageEvent]);
 
   const login = async (email, password) => {
     try {

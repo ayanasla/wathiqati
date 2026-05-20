@@ -18,6 +18,23 @@ const pendingRequests = new Map();
 // Refresh state guards for silent access-token refresh
 let refreshPromise = null;
 let isRefreshing = false;
+let refreshCooldownUntil = 0;
+
+function getNow() {
+  return Date.now();
+}
+
+function isRefreshCooldownActive() {
+  return getNow() < refreshCooldownUntil;
+}
+
+function setRefreshCooldown() {
+  refreshCooldownUntil = getNow() + 1500;
+}
+
+function isNetworkError(error) {
+  return error?.name === 'AbortError' || error instanceof TypeError || (!error?.status && error?.message);
+}
 
 // Auth storage helpers for token/user persistence
 export function getStoredToken() {
@@ -69,6 +86,12 @@ async function refreshAccessToken(timeout = 30000) {
     return refreshPromise;
   }
 
+  if (isRefreshCooldownActive()) {
+    const error = new ApiError('Session refresh temporarily unavailable. Please try again.', 503);
+    error.isRefreshFailure = true;
+    throw error;
+  }
+
   isRefreshing = true;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeout);
@@ -91,7 +114,16 @@ async function refreshAccessToken(timeout = 30000) {
 
       if (!response.ok) {
         const message = data?.message || data?.error || response.statusText;
-        throw new ApiError(message || 'Unable to refresh session', response.status, data);
+        if (response.status === 401 || response.status === 403) {
+          clearStoredAuth();
+          window.dispatchEvent(new CustomEvent('auth:expired'));
+          throw new ApiError(message || 'Unable to refresh session', 401, data);
+        }
+
+        setRefreshCooldown();
+        const error = new ApiError(message || 'Unable to refresh session', response.status, data);
+        error.isRefreshFailure = true;
+        throw error;
       }
 
       const normalized = normalizeResponse(data);
@@ -103,6 +135,21 @@ async function refreshAccessToken(timeout = 30000) {
       window.dispatchEvent(new CustomEvent('auth:refreshed'));
       return normalized.token;
     } catch (error) {
+      if (isNetworkError(error) || (error instanceof ApiError && error.isRefreshFailure)) {
+        setRefreshCooldown();
+        if (error instanceof ApiError) {
+          error.isRefreshFailure = true;
+          throw error;
+        }
+        const networkError = new ApiError(error.message || 'Refresh failed', 503);
+        networkError.isRefreshFailure = true;
+        throw networkError;
+      }
+
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
+        throw error;
+      }
+
       clearStoredAuth();
       window.dispatchEvent(new CustomEvent('auth:expired'));
       if (error instanceof ApiError) {
@@ -189,6 +236,17 @@ export async function apiRequest(url, options = {}) {
 
         // Handle 401 Unauthorized - token expired
         if (response.status === 401 && !skipAuth) {
+          const latestToken = getStoredToken();
+          if (latestToken && latestToken !== token && !_retryAttempted) {
+            return apiRequest(url, {
+              ...options,
+              _retryAttempted: true,
+              skipDedup: true,
+            });
+          }
+          if (!skipRefresh && !_retryAttempted && isRefreshCooldownActive()) {
+            throw new ApiError('Session refresh temporarily unavailable. Please try again.', 503);
+          }
           if (!skipRefresh && !_retryAttempted) {
             // If another refresh is already running, await it. Otherwise start a new one.
             await (refreshPromise || refreshAccessToken(timeout));
@@ -241,6 +299,9 @@ export async function apiRequest(url, options = {}) {
       } catch (error) {
         lastError = error;
 
+        if (error instanceof ApiError && error.isRefreshFailure) {
+          throw error;
+        }
         // Don't retry on client errors (4xx except 429)
         if (error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 429) {
           throw error;
