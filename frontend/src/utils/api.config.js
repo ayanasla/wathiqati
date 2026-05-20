@@ -15,6 +15,26 @@ console.log('API Config - REACT_APP_API_URL:', process.env.REACT_APP_API_URL);
 // Request deduplication cache
 const pendingRequests = new Map();
 
+// Refresh state guards for silent access-token refresh
+let refreshPromise = null;
+let isRefreshing = false;
+
+// Auth storage helpers for token/user persistence
+export function getStoredToken() {
+  return localStorage.getItem('token');
+}
+
+export function setStoredToken(token) {
+  if (token) {
+    localStorage.setItem('token', token);
+  }
+}
+
+export function clearStoredAuth() {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+}
+
 /**
  * Normalize API responses from snake_case to camelCase
  */
@@ -41,6 +61,65 @@ function getRequestKey(url, method = 'GET', body = null) {
 }
 
 /**
+ * Perform a silent token refresh using the backend refresh endpoint.
+ * This helper uses a shared promise so only one refresh runs at a time.
+ */
+async function refreshAccessToken(timeout = 30000) {
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  isRefreshing = true;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeout);
+
+  refreshPromise = (async () => {
+    try {
+      const response = await fetch(`${BASE_URL}/api/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        signal: controller.signal,
+      });
+
+      const contentType = response.headers.get('content-type');
+      const data = contentType?.includes('application/json')
+        ? await response.json()
+        : await response.text();
+
+      if (!response.ok) {
+        const message = data?.message || data?.error || response.statusText;
+        throw new ApiError(message || 'Unable to refresh session', response.status, data);
+      }
+
+      const normalized = normalizeResponse(data);
+      if (!normalized || typeof normalized !== 'object' || !normalized.token) {
+        throw new ApiError('Unable to refresh session', 401, normalized);
+      }
+
+      setStoredToken(normalized.token);
+      window.dispatchEvent(new CustomEvent('auth:refreshed'));
+      return normalized.token;
+    } catch (error) {
+      clearStoredAuth();
+      window.dispatchEvent(new CustomEvent('auth:expired'));
+      if (error instanceof ApiError) {
+        throw error;
+      }
+      throw new ApiError(error.message || 'Refresh failed', 401);
+    } finally {
+      clearTimeout(timeoutId);
+      isRefreshing = false;
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+}
+
+/**
  * Make API request with deduplication, retry logic, and normalization
  */
 export async function apiRequest(url, options = {}) {
@@ -49,13 +128,15 @@ export async function apiRequest(url, options = {}) {
     body = null,
     headers = {},
     skipAuth = false,
+    skipRefresh = false,
+    _retryAttempted = false,
     retries = 3,
     timeout = 30000,
     skipDedup = false,
   } = options;
 
-  // Get token from localStorage
-  const token = !skipAuth ? localStorage.getItem('token') : null;
+  // Get token from centralized auth storage
+  const token = !skipAuth ? getStoredToken() : null;
 
   // Request deduplication: return cached pending request if exists
   if (method === 'GET' && !skipDedup) {
@@ -108,8 +189,17 @@ export async function apiRequest(url, options = {}) {
 
         // Handle 401 Unauthorized - token expired
         if (response.status === 401 && !skipAuth) {
-          localStorage.removeItem('token');
-          localStorage.removeItem('user');
+          if (!skipRefresh && !_retryAttempted) {
+            // If another refresh is already running, await it. Otherwise start a new one.
+            await (refreshPromise || refreshAccessToken(timeout));
+            return apiRequest(url, {
+              ...options,
+              _retryAttempted: true,
+              skipDedup: true,
+            });
+          }
+
+          clearStoredAuth();
           window.dispatchEvent(new CustomEvent('auth:expired'));
           throw new ApiError('Session expired. Please log in again.', 401);
         }
