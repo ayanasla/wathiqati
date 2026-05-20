@@ -15,28 +15,43 @@ async function initializeDatabase() {
 
     // Create admin user for Yaacoub El Mansour municipality
     const admin = await User.create({
-      name: 'Ahmed Bennani',
+      firstName: 'Ahmed',
+      lastName: 'Bennani',
       email: 'admin@yaacoub.ma',
       password: 'Admin123!',
       role: 'admin',
-      municipality: 'Yaacoub El Mansour',
       isActive: true
     });
 
-    // Create regular users
+    // Create employee user
+    const employee = await User.create({
+      firstName: 'Karim',
+      lastName: 'Hassan',
+      email: 'employee@yaacoub.ma',
+      password: 'Employee123!',
+      role: 'employee',
+      department: 'Documents Division',
+      position: 'Document Manager',
+      phone: '+212 5 37 XX XX XX',
+      isActive: true
+    });
+
+    // Create regular users (citizens)
     const user1 = await User.create({
-      name: 'Fatima Alaoui',
+      firstName: 'Fatima',
+      lastName: 'Alaoui',
       email: 'fatima.alaoui@email.com',
       password: 'Password123!',
-      role: 'user',
+      role: 'citizen',
       isActive: true
     });
 
     const user2 = await User.create({
-      name: 'Mohammed Tazi',
+      firstName: 'Mohammed',
+      lastName: 'Tazi',
       email: 'mohammed.tazi@email.com',
       password: 'Password123!',
-      role: 'user',
+      role: 'citizen',
       isActive: true
     });
 
@@ -58,41 +73,14 @@ async function initializeDatabase() {
       status: 'pending'
     });
 
-    await Request.create({
-      userId: user1.id,
-      documentType: 'ID Card',
-      requestNumber: 'REQ-002',
-      municipality: 'Yaacoub El Mansour',
-      description: 'Renewal of national ID card',
-      firstNameFr: 'Fatima',
-      lastNameFr: 'Alaoui',
-      firstNameAr: 'فاطمة',
-      lastNameAr: 'العلوي',
-      dateOfBirth: '1992-04-01',
-      nationalId: 'A123456789',
-      status: 'pending'
-    });
 
-    await Request.create({
-      userId: user2.id,
-      documentType: 'Residence Certificate',
-      requestNumber: 'REQ-003',
-      municipality: 'Yaacoub El Mansour',
-      description: 'Certificate of residence for administrative purposes',
-      firstNameFr: 'Mohammed',
-      lastNameFr: 'Tazi',
-      firstNameAr: 'محمد',
-      lastNameAr: 'الطازي',
-      dateOfBirth: '1988-07-20',
-      nationalId: 'B987654321',
-      status: 'pending'
-    });
 
     console.log('Demo data created successfully!');
     console.log('\nDemo Accounts:');
     console.log('Admin: admin@yaacoub.ma / Admin123!');
-    console.log('User1: fatima.alaoui@email.com / Password123!');
-    console.log('User2: mohammed.tazi@email.com / Password123!');
+    console.log('Employee: employee@yaacoub.ma / Employee123!');
+    console.log('Citizen 1: fatima.alaoui@email.com / Password123!');
+    console.log('Citizen 2: mohammed.tazi@email.com / Password123!');
 
     process.exit(0);
   } catch (error) {

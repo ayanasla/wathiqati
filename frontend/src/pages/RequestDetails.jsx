@@ -86,27 +86,50 @@ export default function RequestDetails() {
           </div>
         </div>
         {((request.status === 'approved' || request.status === 'document_generated') && request.preparationLocation) && (
-          <div className="mt-6 p-6 bg-gradient-to-r from-emerald-50 to-green-50 border-2 border-emerald-200 rounded-2xl shadow-sm">
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0">
-                <span className="text-lg">📍</span>
-              </div>
-              <div className="flex-1">
-                <h3 className="text-sm font-bold text-emerald-800 mb-1">{t('preparationLocation')}</h3>
-                <p className="text-base font-semibold text-emerald-900 mb-2">{request.preparationLocation}</p>
-                <p className="text-sm text-emerald-700 mb-3">{t('collectionInstructions')}</p>
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(request.preparationLocation)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors"
-                >
-                  <Map className="w-4 h-4" />
-                  {t('viewOnMap') || 'View on Map'}
-                </a>
-              </div>
-            </div>
-          </div>
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="mt-8 mb-8">
+            <Card className="border-0 shadow-lg bg-gradient-to-br from-emerald-50 via-green-50 to-teal-50 overflow-hidden">
+              <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_top_right,#10b981,transparent)]"></div>
+              <CardContent className="pt-8 pb-8 relative z-10">
+                <div className="flex gap-4">
+                  <div className="flex-shrink-0">
+                    <div className="flex items-center justify-center h-16 w-16 rounded-full bg-emerald-600 shadow-lg">
+                      <MapPin className="h-8 w-8 text-white" />
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-baseline justify-between mb-3">
+                      <h3 className="text-lg font-bold text-emerald-900">{t('preparationLocation')}</h3>
+                      <span className="text-xs font-semibold text-emerald-600 bg-white px-3 py-1 rounded-full">{request.status === 'document_generated' ? '✓ Ready' : 'Approved'}</span>
+                    </div>
+                    <p className="text-base font-semibold text-emerald-800 mb-4 leading-relaxed">{request.preparationLocation}</p>
+                    <div className="bg-white bg-opacity-60 rounded-lg p-3 mb-4">
+                      <p className="text-sm text-slate-700 font-medium">{t('collectionInstructions')}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-3">
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(request.preparationLocation)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-lg transition-all hover:shadow-md"
+                      >
+                        <Map className="w-4 h-4" />
+                        {t('viewOnMap') || 'View on Map'}
+                      </a>
+                      <a
+                        href={`https://www.google.com/maps/search/${encodeURIComponent(request.preparationLocation)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-4 py-2 bg-white hover:bg-slate-50 text-emerald-700 text-sm font-semibold rounded-lg border border-emerald-200 transition-all"
+                      >
+                        <MapPin className="w-4 h-4" />
+                        {isRTL ? 'الاتجاهات' : 'Get Directions'}
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
         )}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <Card className="border-0 shadow-md">

@@ -34,12 +34,7 @@ export default function LoginPage() {
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-center text-blue-900">Wathiqati</h1>
           <p className="text-center text-gray-600 mt-2">Sign in to your account</p>
-          <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-700">
-            <strong>Demo Credentials:</strong><br/>
-            Admin: admin@yaacoub.ma / Admin123!<br/>
-            Employee: employee@yaacoub.ma / Employee123!<br/>
-            Citizen: fatima.alaoui@email.com / Password123!
-          </div>
+          
         </div>
 
         {error && (
@@ -48,9 +43,9 @@ export default function LoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <Label htmlFor="email">Email Address</Label>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-5 w-full">
+          <div className="flex flex-col gap-2 w-full">
+            <Label htmlFor="email" className="text-sm font-semibold text-slate-700">Email Address</Label>
             <Input
               id="email"
               type="email"
@@ -60,11 +55,12 @@ export default function LoginPage() {
               required
               disabled={loading}
               autoComplete="email"
+              className="w-full px-4 py-3 rounded-lg border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all"
             />
           </div>
 
-          <div>
-            <Label htmlFor="password">Password</Label>
+          <div className="flex flex-col gap-2 w-full">
+            <Label htmlFor="password" className="text-sm font-semibold text-slate-700">Password</Label>
             <Input
               id="password"
               type="password"
@@ -74,13 +70,14 @@ export default function LoginPage() {
               required
               disabled={loading}
               autoComplete="current-password"
+              className="w-full px-4 py-3 rounded-lg border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all"
             />
           </div>
 
           <Button
             type="submit"
             disabled={loading}
-            className="w-full"
+            className="w-full py-3 mt-2 font-semibold"
           >
             {loading ? 'Signing in...' : 'Sign in'}
           </Button>
@@ -95,12 +92,7 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <div className="mt-6 pt-6 border-t border-gray-200 text-center text-sm text-gray-500">
-          <p>Demo credentials:</p>
-          <p>Admin: admin@yaacoub.ma / Admin123!</p>
-          <p>Employee: employee@yaacoub.ma / Employee123!</p>
-          <p>Citizen: fatima.alaoui@email.com / Password123!</p>
-        </div>
+      
       </div>
     </div>
   );

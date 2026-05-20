@@ -13,7 +13,7 @@ import { format } from 'date-fns';
 import { useNavigate } from 'react-router-dom';
 import { createPageUrl } from '../utils';
 import { motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, CheckCircle, FileDown, Upload, Loader2, User, FileText } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle, FileDown, Upload, Loader2, User, FileText, MapPin } from 'lucide-react';
 
 export default function AdminRequestDetail() {
   const { t, isRTL } = useLanguage();
@@ -233,17 +233,24 @@ export default function AdminRequestDetail() {
                   <Label className="text-xs text-slate-500">{t('adminNotes')}</Label>
                   <Textarea value={adminNotes} onChange={e => setAdminNotes(e.target.value)} className="mt-1 rounded-xl" rows={3} />
                 </div>
-                <div>
-                  <Label className="text-xs text-slate-500">📍 Preparation Location</Label>
+                <div className="p-4 bg-emerald-50 rounded-lg border border-emerald-200">
+                  <Label className="text-sm font-semibold text-emerald-900 flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-emerald-600" />
+                    📍 Pickup Location / Preparation Location
+                  </Label>
+                  <p className="text-xs text-emerald-700 mt-1 mb-3">Specify where the citizen should collect the document. This will be clearly displayed to the user.</p>
                   <Input 
                     type="text" 
-                    placeholder="Arrondissement Yaacoub El Mansour - Rabat"
+                    placeholder="e.g., Arrondissement Yaacoub El Mansour - Rabat, Office 101"
                     value={preparationLocation} 
                     onChange={e => setPreparationLocation(e.target.value)} 
-                    className="mt-1 rounded-xl" 
+                    className="mt-2 rounded-lg border-emerald-200 focus:border-emerald-500 focus:ring-emerald-500" 
                   />
                   {request.preparationLocation && (
-                    <p className="text-xs text-slate-500 mt-1">Currently set: {request.preparationLocation}</p>
+                    <div className="mt-3 p-2 bg-white rounded-lg border-l-2 border-emerald-500">
+                      <p className="text-xs text-slate-500 font-medium">Currently set:</p>
+                      <p className="text-sm font-semibold text-emerald-900 mt-1">{request.preparationLocation}</p>
+                    </div>
                   )}
                 </div>
                 <Button onClick={updateStatus} disabled={updating} className="w-full bg-[#9B1C1C] hover:bg-[#7F1D1D] rounded-xl gap-2">

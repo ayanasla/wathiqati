@@ -102,18 +102,12 @@ export default function MyRequests() {
                         </p>
                         <div className="mt-2"><StatusBadge status={req.status} /></div>
                         {(req.status === 'approved' || req.status === 'document_generated') && req.preparationLocation && (
-                          <div className="mt-2 flex items-center gap-1 text-xs text-emerald-600">
-                            <MapPin className="w-3 h-3" />
-                            <span>{t('preparationLocation')}</span>
-                          </div>
-                        )}
-                        {(req.status === 'approved' || req.status === 'document_generated') && req.preparationLocation && (
-                          <div className="mt-3 p-3 bg-gradient-to-r from-emerald-50 to-green-50 border border-emerald-200 rounded-xl">
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm">📍</span>
-                              <div>
-                                <p className="text-xs font-semibold text-emerald-800">{t('preparationLocation')}</p>
-                                <p className="text-sm font-medium text-emerald-900">{req.preparationLocation}</p>
+                          <div className="mt-3 p-3 bg-gradient-to-br from-emerald-50 to-green-50 border-l-4 border-emerald-500 rounded-lg">
+                            <div className="flex items-start gap-2">
+                              <MapPin className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" />
+                              <div className="flex-1 min-w-0">
+                                <p className="text-xs font-semibold text-emerald-800 uppercase tracking-wide mb-0.5">{t('preparationLocation')}</p>
+                                <p className="text-sm font-medium text-emerald-900 truncate">{req.preparationLocation}</p>
                               </div>
                             </div>
                           </div>

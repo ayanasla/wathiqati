@@ -12,10 +12,11 @@ const {
   changePasswordValidation
 } = require('../controllers/authController');
 const { authenticate } = require('../middleware/auth');
+const { authRateLimiter } = require('../middleware/rateLimiter');
 
 // Public routes
-router.post('/register', registerValidation, register);
-router.post('/login', loginValidation, login);
+router.post('/register', authRateLimiter, registerValidation, register);
+router.post('/login', authRateLimiter, loginValidation, login);
 
 // Protected routes
 router.get('/profile', authenticate, getProfile);
