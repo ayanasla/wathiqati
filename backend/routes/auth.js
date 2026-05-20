@@ -3,6 +3,8 @@ const router = express.Router();
 const {
   register,
   login,
+  refresh,
+  logout,
   getProfile,
   updateProfile,
   changePassword,
@@ -17,6 +19,8 @@ const { authRateLimiter } = require('../middleware/rateLimiter');
 // Public routes
 router.post('/register', authRateLimiter, registerValidation, register);
 router.post('/login', authRateLimiter, loginValidation, login);
+router.post('/refresh', refresh);
+router.post('/logout', logout);
 
 // Protected routes
 router.get('/profile', authenticate, getProfile);

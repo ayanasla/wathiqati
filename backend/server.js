@@ -4,6 +4,7 @@ require('./config/env');
 
 const express = require('express');
 const cors = require('cors');
+const cookieParser = require('cookie-parser');
 
 const { securityHeaders } = require('./middleware/security');
 const authRoutes = require('./routes/auth');
@@ -27,6 +28,7 @@ app.options('*', cors({ origin: allowedOrigin, credentials: true }));
 // Middleware
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
+app.use(cookieParser());
 app.use(securityHeaders());
 app.use('/uploads', express.static('uploads'));
 

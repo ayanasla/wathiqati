@@ -5,6 +5,8 @@ const envSchema = Joi.object({
   PORT: Joi.number().port().default(5001),
   JWT_SECRET: Joi.string().min(20).required(),
   JWT_EXPIRE: Joi.string().default('7d'),
+  JWT_REFRESH_SECRET: Joi.string().min(20).required(),
+  JWT_REFRESH_EXPIRE: Joi.string().default('7d'),
   DB_DIALECT: Joi.string().valid('mysql', 'postgres', 'sqlite', 'mssql').default('mysql'),
   DB_NAME: Joi.string().default('wathiqati_db'),
   DB_USER: Joi.string().default('root'),

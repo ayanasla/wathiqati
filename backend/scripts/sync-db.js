@@ -17,6 +17,7 @@ const { testConnection } = require('../config/database');
 // Import all models
 const {
   User,
+  RefreshToken,
   DocumentType,
   Document,
   Request,
@@ -60,6 +61,7 @@ const syncDatabase = async (options = {}) => {
     // Display created tables
     console.log('📋 Tables created/updated:');
     console.log('   - users');
+    console.log('   - refreshTokens');
     console.log('   - documentTypes');
     console.log('   - documents');
     console.log('   - requests');

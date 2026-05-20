@@ -3,6 +3,7 @@ const sequelize = require('../config/database');
 
 // Import models
 const User = require('./user')(sequelize);
+const RefreshToken = require('./refreshToken')(sequelize);
 const DocumentType = require('./documentType')(sequelize);
 const Document = require('./Document')(sequelize);
 const Request = require('./request')(sequelize);
@@ -18,6 +19,9 @@ User.hasMany(Task, { foreignKey: 'assignedTo', as: 'assignedTasks' });
 User.hasMany(Document, { foreignKey: 'processedBy', as: 'processedDocuments' });
 User.hasMany(Notification, { foreignKey: 'userId', as: 'notifications' });
 User.hasMany(AuditLog, { foreignKey: 'userId', as: 'auditLogs' });
+User.hasMany(RefreshToken, { foreignKey: 'userId', as: 'refreshTokens' });
+
+RefreshToken.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
 // Request associations
 Request.belongsTo(User, { foreignKey: 'userId', as: 'user' });
@@ -49,6 +53,7 @@ module.exports = {
   sequelize,
   Sequelize,
   User,
+  RefreshToken,
   DocumentType,
   Document,
   Request,

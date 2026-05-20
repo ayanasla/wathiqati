@@ -1,6 +1,16 @@
 const jwt = require('jsonwebtoken');
 const { body, validationResult } = require('express-validator');
-const { User } = require('../models');
+const { Op } = require('sequelize');
+const { User, RefreshToken } = require('../models');
+const {
+  hashToken,
+  generateAccessToken,
+  generateRefreshToken,
+  verifyRefreshToken,
+  getRefreshTokenExpiryDate,
+  cleanupExpiredRefreshTokens
+} = require('../utils/tokenUtils');
+const { setRefreshTokenCookie, clearRefreshTokenCookie } = require('../utils/cookieHelper');
 
 /**
  * Generate JWT Token
@@ -11,6 +21,20 @@ const generateToken = (user) => {
     process.env.JWT_SECRET,
     { expiresIn: process.env.JWT_EXPIRE }
   );
+};
+
+const createRefreshTokenForUser = async (userId, previousTokenId = null) => {
+  const rawToken = generateRefreshToken(userId);
+  const tokenHash = hashToken(rawToken);
+
+  const refreshToken = await RefreshToken.create({
+    userId,
+    tokenHash,
+    expiresAt: getRefreshTokenExpiryDate(),
+    replacedByTokenId: previousTokenId
+  });
+
+  return { rawToken, refreshToken };
 };
 
 /**
@@ -135,6 +159,8 @@ const register = async (req, res) => {
 
     // Generate token
     const token = generateToken(user);
+    const { rawToken: refreshToken } = await createRefreshTokenForUser(user.id);
+    setRefreshTokenCookie(res, refreshToken);
 
     res.status(201).json({
       success: true,
@@ -240,6 +266,8 @@ const login = async (req, res) => {
 
     // Generate token
     const token = generateToken(user);
+    const { rawToken: refreshToken } = await createRefreshTokenForUser(user.id);
+    setRefreshTokenCookie(res, refreshToken);
 
     res.json({
       success: true,
@@ -259,6 +287,119 @@ const login = async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Server error during login'
+    });
+  }
+};
+
+/**
+ * Refresh Access Token
+ * POST /api/auth/refresh
+ */
+const refresh = async (req, res) => {
+  try {
+    const rawToken = req.cookies?.refreshToken;
+    if (!rawToken) {
+      return res.status(401).json({
+        success: false,
+        message: 'Refresh token missing'
+      });
+    }
+
+    const tokenHash = hashToken(rawToken);
+
+    let payload;
+    try {
+      payload = verifyRefreshToken(rawToken);
+    } catch (verifyError) {
+      clearRefreshTokenCookie(res);
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid or expired refresh token'
+      });
+    }
+
+    const refreshToken = await RefreshToken.findOne({
+      where: {
+        tokenHash,
+        revokedAt: null,
+        expiresAt: {
+          [Op.gt]: new Date()
+        }
+      }
+    });
+
+    if (!refreshToken || refreshToken.userId !== payload.userId) {
+      clearRefreshTokenCookie(res);
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid or expired refresh token'
+      });
+    }
+
+    const user = await User.findByPk(refreshToken.userId);
+    if (!user || !user.isActive) {
+      clearRefreshTokenCookie(res);
+      return res.status(401).json({
+        success: false,
+        message: 'User session invalid'
+      });
+    }
+
+    refreshToken.revokedAt = new Date();
+    await refreshToken.save();
+
+    const { rawToken: nextRefreshToken } = await createRefreshTokenForUser(user.id, refreshToken.id);
+    setRefreshTokenCookie(res, nextRefreshToken);
+    await cleanupExpiredRefreshTokens();
+
+    const token = generateAccessToken(user);
+
+    res.json({
+      success: true,
+      message: 'Token refreshed successfully',
+      token
+    });
+  } catch (error) {
+    console.error('Refresh token error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error while refreshing token'
+    });
+  }
+};
+
+/**
+ * Logout User
+ * POST /api/auth/logout
+ */
+const logout = async (req, res) => {
+  try {
+    const rawToken = req.cookies?.refreshToken;
+    if (rawToken) {
+      const tokenHash = hashToken(rawToken);
+      const refreshToken = await RefreshToken.findOne({
+        where: {
+          tokenHash,
+          revokedAt: null
+        }
+      });
+
+      if (refreshToken) {
+        refreshToken.revokedAt = new Date();
+        await refreshToken.save();
+      }
+    }
+
+    clearRefreshTokenCookie(res);
+    res.json({
+      success: true,
+      message: 'Logged out successfully'
+    });
+  } catch (error) {
+    console.error('Logout error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error during logout'
     });
   }
 };
@@ -393,6 +534,8 @@ module.exports = {
   getProfile,
   updateProfile,
   changePassword,
+  refresh,
+  logout,
   registerValidation,
   loginValidation,
   updateProfileValidation,
