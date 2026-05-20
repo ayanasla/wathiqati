@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import * as api from '../services/api.client';
 
 const AuthContext = createContext();
@@ -9,46 +9,68 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const logout = useCallback(() => {
+    setUser(null);
+    setToken(null);
+    setError(null);
+
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+  }, []);
+
+  const handleAuthRefreshed = useCallback(() => {
+    const storedToken = localStorage.getItem('token');
+    if (storedToken && storedToken !== token) {
+      setToken(storedToken);
+    }
+  }, [token]);
+
+  const handleAuthExpired = useCallback(() => {
+    logout();
+    setError('Your session has expired. Please log in again.');
+  }, [logout]);
+
   // Initialize auth state from localStorage and validate token
   useEffect(() => {
+    let isMounted = true;
+
     const initAuth = async () => {
       const storedToken = localStorage.getItem('token');
       const storedUser = localStorage.getItem('user');
 
       if (storedToken && storedUser) {
+        setToken(storedToken);
         try {
-          setToken(storedToken);
           setUser(JSON.parse(storedUser));
 
-          // Verify token is still valid by fetching user profile
+          // Verify token is still valid by fetching user profile.
+          // If the token is expired, the existing api refresh flow should handle silent refresh.
           const response = await api.getMe();
-          if (response.success) {
+          if (response?.success) {
             setUser(response.user);
             localStorage.setItem('user', JSON.stringify(response.user));
-          } else {
-            // Token invalid, clear storage
-            logout();
           }
         } catch (err) {
           console.error('Token validation failed:', err);
-          logout();
+          // Do not log out immediately; let auth:expired handler manage final logout.
         }
       }
 
-      setLoading(false);
+      if (isMounted) {
+        setLoading(false);
+      }
     };
 
     initAuth();
+    window.addEventListener('auth:refreshed', handleAuthRefreshed);
+    window.addEventListener('auth:expired', handleAuthExpired);
 
-    // Listen for token expiration event from API
-    const handleTokenExpired = () => {
-      logout();
-      setError('Your session has expired. Please log in again.');
+    return () => {
+      isMounted = false;
+      window.removeEventListener('auth:refreshed', handleAuthRefreshed);
+      window.removeEventListener('auth:expired', handleAuthExpired);
     };
-
-    window.addEventListener('auth:expired', handleTokenExpired);
-    return () => window.removeEventListener('auth:expired', handleTokenExpired);
-  }, []);
+  }, [handleAuthExpired, handleAuthRefreshed]);
 
   const login = async (email, password) => {
     try {
@@ -105,15 +127,6 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  };
-
-  const logout = () => {
-    setUser(null);
-    setToken(null);
-    setError(null);
-
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
   };
 
   const updateProfile = async (profileData) => {
